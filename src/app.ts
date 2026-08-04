@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { registerUser, login } from './services/auth.service';
-import { calculateTTC, Invoice } from './services/invoice.service';
+import { calculateTTC, isOverdue, Invoice } from './services/invoice.service';
 import { LegacyRenderer, ReportType } from './legacy/LegacyRenderer';
 import { generate as generateText } from './services/template.service';
 
@@ -61,6 +61,22 @@ export function createApp() {
       dueDate: new Date('2026-06-01'),
     };
     res.json({ ttc: calculateTTC(invoice) });
+  });
+
+  // Jeu de données de démo (pas de persistance dédiée aux factures pour l'instant)
+  const demoInvoices: Invoice[] = [
+    { id: 'INV-001', amountHT: 1000, vatRate: 0.2, status: 'sent', dueDate: new Date('2026-06-01') },
+    { id: 'INV-002', amountHT: 500, vatRate: 0.2, status: 'paid', dueDate: new Date('2026-05-01') },
+    { id: 'INV-003', amountHT: 750, vatRate: 0.1, status: 'sent', dueDate: new Date('2026-01-01') },
+    { id: 'INV-004', amountHT: 200, vatRate: 0.2, status: 'draft', dueDate: new Date('2026-01-15') },
+    { id: 'INV-005', amountHT: 300, vatRate: 0.2, status: 'cancelled', dueDate: new Date('2026-01-01') },
+  ];
+
+  app.get('/api/invoices/overdue', (_req, res) => {
+    const overdue = demoInvoices
+      .filter((invoice) => isOverdue(invoice))
+      .map((invoice) => ({ ...invoice, ttc: calculateTTC(invoice) }));
+    res.json({ count: overdue.length, invoices: overdue });
   });
 
   return app;
