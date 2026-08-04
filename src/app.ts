@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'path';
 import { registerUser, login } from './services/auth.service';
-import { calculateTTC, Invoice } from './services/invoice.service';
+import { calculateTTC, getOverdueInvoices, Invoice } from './services/invoice.service';
 import { LegacyRenderer, ReportType } from './legacy/LegacyRenderer';
 import { generate as generateText } from './services/template.service';
 
@@ -61,6 +61,10 @@ export function createApp() {
       dueDate: new Date('2026-06-01'),
     };
     res.json({ ttc: calculateTTC(invoice) });
+  });
+
+  app.get('/api/invoices/overdue', (_req, res) => {
+    res.json(getOverdueInvoices());
   });
 
   return app;

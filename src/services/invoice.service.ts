@@ -22,6 +22,20 @@ export function isOverdue(invoice: Invoice, today: Date = new Date()): boolean {
   return invoice.dueDate.getTime() < today.getTime();
 }
 
+// Jeu de factures de démonstration (pas de couche de persistance dans ce dépôt
+// pédagogique), utilisé par la route GET /api/invoices/overdue.
+export const demoInvoices: Invoice[] = [
+  { id: 'INV-001', amountHT: 1000, vatRate: 0.2, status: 'sent', dueDate: new Date('2026-06-01') },
+  { id: 'INV-002', amountHT: 500, vatRate: 0.2, status: 'sent', dueDate: new Date('2026-06-01') },
+  { id: 'INV-003', amountHT: 750, vatRate: 0.2, status: 'sent', dueDate: new Date('2027-01-01') },
+  { id: 'INV-004', amountHT: 300, vatRate: 0.2, status: 'paid', dueDate: new Date('2026-05-01') },
+  { id: 'INV-005', amountHT: 1200, vatRate: 0.2, status: 'cancelled', dueDate: new Date('2026-05-01') },
+];
+
+export function getOverdueInvoices(invoices: Invoice[] = demoInvoices, today: Date = new Date()): Invoice[] {
+  return invoices.filter((invoice) => isOverdue(invoice, today));
+}
+
 export function applyLatePenalty(invoice: Invoice, today: Date = new Date()): number {
   const ttc = calculateTTC(invoice);
   if (!isOverdue(invoice, today)) return ttc;
