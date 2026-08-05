@@ -1,44 +1,59 @@
 import { getConnection } from '../db';
 
+/** Durée du traitement métier simulé (frais, anti-fraude...), hors transaction. */
+const BUSINESS_WORK_MS = 300;
+
+/** Attente maximale d'un verrou d'écriture SQLite, largement supérieure à la
+ *  durée de détention réelle du verrou (transaction courte). */
+const LOCK_TIMEOUT_MS = 5_000;
+
 /**
  * Transfert de fonds entre deux comptes.
  *
- * BUG CONNU (Bug #4, verrou mutuel / deadlock SQL) : deux transferts
- * concurrents en sens opposé (A→B et B→A) verrouillent chacun leur ligne de
- * débit avant de tenter de verrouiller la ligne de crédit. Sous charge
- * concurrente, chaque transaction attend un verrou détenu par l'autre.
- * Symptôme : erreur SQLITE_BUSY / "database table is locked" intermittente,
- * uniquement quand deux transferts opposés se chevauchent dans le temps.
- * Logs de la base à fournir aux participants pour l'analyse (module de débogage dédié).
+ * Historique (Bug #4, corrigé) : le symptôme était une erreur SQLITE_BUSY
+ * "database is locked" intermittente sous charge concurrente. Le diagnostic
+ * "deadlock entre transferts opposés" était un faux-ami : SQLite ne verrouille
+ * pas par ligne mais prend un verrou d'écriture sur toute la base, donc pas
+ * d'attente circulaire possible. La cause réelle était une simple contention :
+ * le traitement métier (300 ms) était exécuté *à l'intérieur* de la
+ * transaction, alors que le timeout de verrou n'était que de 100 ms — tout
+ * transfert concurrent échouait donc systématiquement, quel que soit son sens.
+ *
+ * Correctif : traitement métier sorti de la transaction, transaction réduite
+ * aux seules opérations SQL, timeout de verrou dimensionné en conséquence, et
+ * ROLLBACK qui ne masque plus l'erreur d'origine.
  */
-
 export function transfer(fromId: number, toId: number, amount: number): void {
-  const db = getConnection(100); // timeout court : le verrou expire vite, l'erreur devient visible
+  // Traitement métier hors transaction : aucun verrou n'est détenu pendant ce temps.
+  const busyUntil = Date.now() + BUSINESS_WORK_MS;
+  while (Date.now() < busyUntil) {
+    /* travail simulé */
+  }
 
-  db.prepare('BEGIN IMMEDIATE').run();
+  const db = getConnection(LOCK_TIMEOUT_MS);
   try {
-    const from = db.prepare('SELECT balance FROM accounts WHERE id = ?').get(fromId) as
-      | { balance: number }
-      | undefined;
-    if (!from || from.balance < amount) {
-      throw new Error('Solde insuffisant');
+    db.prepare('BEGIN IMMEDIATE').run();
+    try {
+      const from = db.prepare('SELECT balance FROM accounts WHERE id = ?').get(fromId) as
+        | { balance: number }
+        | undefined;
+      if (!from || from.balance < amount) {
+        throw new Error('Solde insuffisant');
+      }
+
+      db.prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?').run(amount, fromId);
+      db.prepare('UPDATE accounts SET balance = balance + ? WHERE id = ?').run(amount, toId);
+      db.prepare('COMMIT').run();
+    } catch (err) {
+      // La transaction est bien ouverte ici ; un échec du ROLLBACK ne doit pas
+      // écraser l'erreur métier ou SQL d'origine.
+      try {
+        db.prepare('ROLLBACK').run();
+      } catch {
+        /* rollback best-effort */
+      }
+      throw err;
     }
-
-    // Verrou pris sur le compte débité en premier...
-    db.prepare('UPDATE accounts SET balance = balance - ? WHERE id = ?').run(amount, fromId);
-
-    // ... délai métier simulé avant de verrouiller le compte crédité
-    // (dans un vrai système : appel à un service de frais, anti-fraude, etc.)
-    const busyUntil = Date.now() + 300;
-    while (Date.now() < busyUntil) {
-      /* travail simulé */
-    }
-
-    db.prepare('UPDATE accounts SET balance = balance + ? WHERE id = ?').run(amount, toId);
-    db.prepare('COMMIT').run();
-  } catch (err) {
-    db.prepare('ROLLBACK').run();
-    throw err;
   } finally {
     db.close();
   }
