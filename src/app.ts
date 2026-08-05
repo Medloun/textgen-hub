@@ -12,8 +12,6 @@ export function createApp() {
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
   // Compte de démo (utile pour les ateliers E2E)
-  // NB : à cause du Bug #1 (auth.service), la connexion échoue toujours
-  // tant que le bug n'est pas corrigé — comportement volontaire.
   registerUser('demo', 'password123');
 
   app.post('/api/login', (req, res) => {
