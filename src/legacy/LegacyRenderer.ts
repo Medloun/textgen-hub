@@ -26,13 +26,17 @@ export class LegacyRenderer {
     return total;
   }
 
+  private formatLines(lines: ReportLine[]): string {
+    return lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n');
+  }
+
   generate(type: ReportType, lines: ReportLine[]): string {
     switch (type) {
       case 'daily': {
         const total = this.computeTotal(lines);
         return (
           `=== RAPPORT JOURNALIER ===\n` +
-          lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
+          this.formatLines(lines) +
           `\nTOTAL: ${total.toFixed(2)} €`
         );
       }
@@ -40,7 +44,7 @@ export class LegacyRenderer {
         const total = this.computeTotal(lines);
         return (
           `=== RAPPORT HEBDOMADAIRE ===\n` +
-          lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
+          this.formatLines(lines) +
           `\nTOTAL SEMAINE: ${total.toFixed(2)} €`
         );
       }
@@ -49,7 +53,7 @@ export class LegacyRenderer {
         const avg = lines.length ? total / lines.length : 0;
         return (
           `=== RAPPORT MENSUEL ===\n` +
-          lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
+          this.formatLines(lines) +
           `\nTOTAL: ${total.toFixed(2)} € (moyenne: ${avg.toFixed(2)} €)`
         );
       }
@@ -57,7 +61,7 @@ export class LegacyRenderer {
         const total = this.computeTotal(lines);
         return (
           `=== RAPPORT ANNUEL ===\n` +
-          lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
+          this.formatLines(lines) +
           `\nTOTAL ANNÉE: ${total.toFixed(2)} €`
         );
       }
