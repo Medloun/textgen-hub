@@ -20,11 +20,16 @@ export interface ReportLine {
 }
 
 export class LegacyRenderer {
+  private computeTotal(lines: ReportLine[]): number {
+    let total = 0;
+    for (const l of lines) total += l.amount;
+    return total;
+  }
+
   generate(type: ReportType, lines: ReportLine[]): string {
     switch (type) {
       case 'daily': {
-        let total = 0;
-        for (const l of lines) total += l.amount;
+        const total = this.computeTotal(lines);
         return (
           `=== RAPPORT JOURNALIER ===\n` +
           lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
@@ -32,8 +37,7 @@ export class LegacyRenderer {
         );
       }
       case 'weekly': {
-        let total = 0;
-        for (const l of lines) total += l.amount;
+        const total = this.computeTotal(lines);
         return (
           `=== RAPPORT HEBDOMADAIRE ===\n` +
           lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
@@ -41,8 +45,7 @@ export class LegacyRenderer {
         );
       }
       case 'monthly': {
-        let total = 0;
-        for (const l of lines) total += l.amount;
+        const total = this.computeTotal(lines);
         const avg = lines.length ? total / lines.length : 0;
         return (
           `=== RAPPORT MENSUEL ===\n` +
@@ -51,8 +54,7 @@ export class LegacyRenderer {
         );
       }
       case 'annual': {
-        let total = 0;
-        for (const l of lines) total += l.amount;
+        const total = this.computeTotal(lines);
         return (
           `=== RAPPORT ANNUEL ===\n` +
           lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n') +
