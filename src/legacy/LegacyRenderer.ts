@@ -12,68 +12,24 @@
  * de rapport, une interface commune), extraction du calcul de total.
  */
 
-export type ReportType = 'daily' | 'weekly' | 'monthly' | 'annual';
+import { reportStrategies } from './reportStrategies';
+import { ReportLine, ReportType } from './reportTypes';
 
-export interface ReportLine {
-  label: string;
-  amount: number;
-}
-
-interface ReportConfig {
-  title: string;
-  totalLabel: string;
-  withAverage: boolean;
-}
-
-// Libellé du total volontairement non harmonisé entre types ("TOTAL",
-// "TOTAL SEMAINE", "TOTAL ANNÉE"...) : incohérence historique préexistante,
-// désormais explicite et documentée ici plutôt que dispersée dans du code
-// dupliqué. Comportement inchangé — pas d'harmonisation du texte affiché.
-const REPORT_CONFIG: Record<ReportType, ReportConfig> = {
-  daily: { title: 'RAPPORT JOURNALIER', totalLabel: 'TOTAL', withAverage: false },
-  weekly: { title: 'RAPPORT HEBDOMADAIRE', totalLabel: 'TOTAL SEMAINE', withAverage: false },
-  monthly: { title: 'RAPPORT MENSUEL', totalLabel: 'TOTAL', withAverage: true },
-  annual: { title: 'RAPPORT ANNUEL', totalLabel: 'TOTAL ANNÉE', withAverage: false },
-};
+export type { ReportType, ReportLine } from './reportTypes';
 
 export class LegacyRenderer {
-  private computeTotal(lines: ReportLine[]): number {
-    let total = 0;
-    for (const l of lines) total += l.amount;
-    return total;
-  }
-
-  private formatLines(lines: ReportLine[]): string {
-    return lines.map((l) => `${l.label}: ${l.amount.toFixed(2)} €`).join('\n');
-  }
-
-  private renderReport(title: string, lines: ReportLine[], totalLabel: string, extra?: string): string {
-    const total = this.computeTotal(lines);
-    const suffix = extra ? ` ${extra}` : '';
-    return (
-      `=== ${title} ===\n` +
-      this.formatLines(lines) +
-      `\n${totalLabel}: ${total.toFixed(2)} €${suffix}`
-    );
-  }
-
   generate(type: ReportType, lines: ReportLine[]): string {
-    switch (type) {
-      case 'daily':
-      case 'weekly':
-      case 'annual': {
-        const config = REPORT_CONFIG[type];
-        return this.renderReport(config.title, lines, config.totalLabel);
-      }
-      case 'monthly': {
-        const config = REPORT_CONFIG[type];
-        const total = this.computeTotal(lines);
-        const avg = lines.length ? total / lines.length : 0;
-        return this.renderReport(config.title, lines, config.totalLabel, `(moyenne: ${avg.toFixed(2)} €)`);
-      }
-      default:
-        throw new Error(`Type de rapport inconnu: ${type}`);
+    // reportStrategies est un Record<ReportType, ReportStrategy> : pour
+    // toute valeur de ReportType connue à la compilation, la stratégie
+    // existe forcément (vérifié par TypeScript). Le contrôle ci-dessous ne
+    // couvre que le cas d'une valeur invalide reçue à l'exécution (ex:
+    // req.params.type castée en ReportType côté app.ts, non vérifiée par
+    // TypeScript).
+    const strategy = reportStrategies[type];
+    if (!strategy) {
+      throw new Error(`Type de rapport inconnu: ${type}`);
     }
+    return strategy.render(lines);
   }
 
   send(type: ReportType, content: string, recipient: string): void {
