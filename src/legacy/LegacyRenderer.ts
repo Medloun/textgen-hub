@@ -12,12 +12,15 @@
  * de rapport, une interface commune), extraction du calcul de total.
  */
 
+import { ConsoleNotifier, Notifier } from './notifier';
 import { reportStrategies } from './reportStrategies';
 import { ReportLine, ReportType } from './reportTypes';
 
 export type { ReportType, ReportLine } from './reportTypes';
 
 export class LegacyRenderer {
+  constructor(private notifier: Notifier = new ConsoleNotifier()) {}
+
   generate(type: ReportType, lines: ReportLine[]): string {
     // reportStrategies est un Record<ReportType, ReportStrategy> : pour
     // toute valeur de ReportType connue à la compilation, la stratégie
@@ -33,10 +36,6 @@ export class LegacyRenderer {
   }
 
   send(type: ReportType, content: string, recipient: string): void {
-    // Simule un envoi (log) — dans un vrai système : SMTP, API, file d'attente...
-    // eslint-disable-next-line no-console
-    console.log(`[LegacyRenderer] Envoi du rapport ${type} à ${recipient}`);
-    // eslint-disable-next-line no-console
-    console.log(content);
+    this.notifier.notify(type, content, recipient);
   }
 }
