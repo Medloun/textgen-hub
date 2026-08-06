@@ -19,6 +19,23 @@ export interface ReportLine {
   amount: number;
 }
 
+interface ReportConfig {
+  title: string;
+  totalLabel: string;
+  withAverage: boolean;
+}
+
+// Libellé du total volontairement non harmonisé entre types ("TOTAL",
+// "TOTAL SEMAINE", "TOTAL ANNÉE"...) : incohérence historique préexistante,
+// désormais explicite et documentée ici plutôt que dispersée dans du code
+// dupliqué. Comportement inchangé — pas d'harmonisation du texte affiché.
+const REPORT_CONFIG: Record<ReportType, ReportConfig> = {
+  daily: { title: 'RAPPORT JOURNALIER', totalLabel: 'TOTAL', withAverage: false },
+  weekly: { title: 'RAPPORT HEBDOMADAIRE', totalLabel: 'TOTAL SEMAINE', withAverage: false },
+  monthly: { title: 'RAPPORT MENSUEL', totalLabel: 'TOTAL', withAverage: true },
+  annual: { title: 'RAPPORT ANNUEL', totalLabel: 'TOTAL ANNÉE', withAverage: false },
+};
+
 export class LegacyRenderer {
   private computeTotal(lines: ReportLine[]): number {
     let total = 0;
@@ -43,16 +60,17 @@ export class LegacyRenderer {
   generate(type: ReportType, lines: ReportLine[]): string {
     switch (type) {
       case 'daily':
-        return this.renderReport('RAPPORT JOURNALIER', lines, 'TOTAL');
       case 'weekly':
-        return this.renderReport('RAPPORT HEBDOMADAIRE', lines, 'TOTAL SEMAINE');
+      case 'annual': {
+        const config = REPORT_CONFIG[type];
+        return this.renderReport(config.title, lines, config.totalLabel);
+      }
       case 'monthly': {
+        const config = REPORT_CONFIG[type];
         const total = this.computeTotal(lines);
         const avg = lines.length ? total / lines.length : 0;
-        return this.renderReport('RAPPORT MENSUEL', lines, 'TOTAL', `(moyenne: ${avg.toFixed(2)} €)`);
+        return this.renderReport(config.title, lines, config.totalLabel, `(moyenne: ${avg.toFixed(2)} €)`);
       }
-      case 'annual':
-        return this.renderReport('RAPPORT ANNUEL', lines, 'TOTAL ANNÉE');
       default:
         throw new Error(`Type de rapport inconnu: ${type}`);
     }
