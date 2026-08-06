@@ -1,13 +1,10 @@
 /**
  * File de traitement de commandes en parallèle.
  *
- * BUG CONNU (Bug #3, race condition async) : `processOrder` lit
- * `processedCount` puis, après un `await` intermédiaire, écrit
- * `current + 1`. Quand plusieurs commandes sont traitées en parallèle
- * (`processAll` via `Promise.all`), deux appels peuvent lire la même valeur
- * avant que l'un des deux n'écrive — un incrément est alors perdu.
- * Symptôme : le compteur final est parfois correct, parfois inférieur au
- * nombre réel de commandes traitées — intermittent, dépend du timing.
+ * Bug #3 (race condition async) corrigé : l'incrément de `processedCount`
+ * se fait désormais sans `await` intermédiaire entre la lecture et
+ * l'écriture. JS étant mono-thread, une section sans `await` s'exécute de
+ * façon atomique vis-à-vis des autres tâches — plus de fenêtre de course.
  */
 
 export interface Order {
@@ -23,10 +20,7 @@ export class OrderQueue {
     // Simule un traitement asynchrone (appel API, écriture DB...)
     await new Promise((resolve) => setTimeout(resolve, Math.random() * 15));
 
-    const current = this.processedCount; // lecture
-    await new Promise((resolve) => setTimeout(resolve, Math.random() * 15)); // fenêtre de course
-    this.processedCount = current + 1; // écriture : incrément potentiellement perdu
-
+    this.processedCount += 1; // atomique : pas d'await entre lecture et écriture
     this.processedOrders.push(order);
   }
 
