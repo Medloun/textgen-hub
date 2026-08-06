@@ -1,15 +1,13 @@
 /**
- * LegacyRenderer — module legacy à refactorer (module de refactoring dédié).
+ * LegacyRenderer — façade fine, chaque responsabilité déléguée à une unité
+ * dédiée et testable indépendamment :
+ *  - génération du contenu : reportStrategies.ts (pattern Strategy, une
+ *    classe par type de rapport) ;
+ *  - envoi : notifier.ts (Notifier injectable, ConsoleNotifier par défaut).
  *
- * Code smells volontaires :
- *  - God Class : une seule classe gère génération, formatage ET envoi.
- *  - Switch géant sur le type de rapport (violation OCP : ajouter un
- *    nouveau type de rapport impose de modifier cette classe).
- *  - Logique dupliquée entre les branches (le calcul du total est
- *    recopié quasi à l'identique dans chaque case).
- *
- * Piste de refactoring attendue : pattern Strategy (une classe par type
- * de rapport, une interface commune), extraction du calcul de total.
+ * Ancien God Class (génération + formatage + envoi dans une seule classe,
+ * switch géant, logique dupliquée) refactoré — voir l'historique git pour
+ * la séquence de commits, un par code smell.
  */
 
 import { ConsoleNotifier, Notifier } from './notifier';
