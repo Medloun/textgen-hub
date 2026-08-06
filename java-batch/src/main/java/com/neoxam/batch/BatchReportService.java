@@ -1,28 +1,31 @@
 package com.neoxam.batch;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 
 /**
  * Service de traitement par lot des rapports — module Java de TextGen Hub.
  *
- * BUG CONNU (Bug #5, volet Java) : aggregateTotal() cumule les montants
- * dans un double. Les nombres à virgule flottante ne représentent pas
- * exactement les valeurs décimales (0.1, 0.2, ...) : sur un grand nombre
- * de lignes, les erreurs d'arrondi s'accumulent et le total final dérive
- * de quelques centimes par rapport à la somme "attendue" au sens
- * comptable. Reproductible de façon déterministe avec suffisamment de
- * lignes (voir BatchReportServiceTest).
- *
- * Ne pas corriger avant le lab de débogage dédié.
+ * Bug #5 (volet Java) corrigé : aggregateTotal() arrondit désormais chaque
+ * montant à 2 décimales (BigDecimal, RoundingMode.HALF_UP) avant de les
+ * sommer, exactement comme renderPlainText affiche chaque ligne. Le total
+ * correspond donc toujours à la somme des lignes telles qu'affichées dans
+ * le rapport, et l'arithmétique décimale exacte de BigDecimal élimine par
+ * ailleurs toute dérive liée à la représentation binaire des doubles.
  */
 public class BatchReportService {
 
     public double aggregateTotal(List<ReportLine> lines) {
-        double total = 0.0;
+        BigDecimal total = BigDecimal.ZERO;
         for (ReportLine line : lines) {
-            total += line.getAmount();
+            total = total.add(roundToCents(line.getAmount()));
         }
-        return total;
+        return total.doubleValue();
+    }
+
+    private static BigDecimal roundToCents(double amount) {
+        return BigDecimal.valueOf(amount).setScale(2, RoundingMode.HALF_UP);
     }
 
     public String renderPlainText(String reportTitle, List<ReportLine> lines) {
