@@ -11,6 +11,17 @@ describe('calculateTTC', () => {
     };
     expect(calculateTTC(invoice)).toBe(120);
   });
+
+  it('cas de sécurité : un montant HT invalide (NaN) devrait être rejeté', () => {
+    const invoice: Invoice = {
+      id: 'INV-2',
+      amountHT: NaN,
+      vatRate: 0.2,
+      status: 'sent',
+      dueDate: new Date('2026-12-01'),
+    };
+    expect(() => calculateTTC(invoice)).toThrow();
+  });
 });
 
 // Volontairement absent : tests pour isOverdue, applyLatePenalty,

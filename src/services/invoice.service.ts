@@ -14,6 +14,9 @@ export interface Invoice {
 }
 
 export function calculateTTC(invoice: Invoice): number {
+  if (Number.isNaN(invoice.amountHT)) {
+    throw new Error(`Montant HT invalide pour la facture ${invoice.id}`);
+  }
   return Math.round(invoice.amountHT * (1 + invoice.vatRate) * 100) / 100;
 }
 
@@ -26,7 +29,7 @@ export function applyLatePenalty(invoice: Invoice, today: Date = new Date()): nu
   const ttc = calculateTTC(invoice);
   if (!isOverdue(invoice, today)) return ttc;
   const daysLate = Math.floor((today.getTime() - invoice.dueDate.getTime()) / 86_400_000);
-  const penaltyRate = daysLate > 30 ? 0.1 : daysLate > 10 ? 0.05 : 0.01;
+  const penaltyRate = daysLate > 30 ? 0.1 : daysLate >= 10 ? 0.05 : 0.01;
   return Math.round(ttc * (1 + penaltyRate) * 100) / 100;
 }
 

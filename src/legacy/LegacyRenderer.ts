@@ -12,6 +12,7 @@
  * de rapport, une interface commune), extraction du calcul de total.
  */
 
+// MFA comment
 export type ReportType = 'daily' | 'weekly' | 'monthly' | 'annual';
 
 export interface ReportLine {
