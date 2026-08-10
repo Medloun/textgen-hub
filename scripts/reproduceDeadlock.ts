@@ -25,7 +25,8 @@ function runTransfer(fromId: number, toId: number, amount: number): Promise<void
 }
 
 async function main() {
-  await Promise.all([runTransfer(1, 2, 50), runTransfer(2, 1, 50)]);
+  await Promise.all([runTransfer(1, 3, 50), runTransfer(2, 1, 50)]);
+  //test
 }
 
 main();
