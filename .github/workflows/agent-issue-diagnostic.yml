@@ -17,7 +17,7 @@ node-version: 20 - name: Installer Claude Code
 run: npm install -g @anthropic-ai/claude-code 
  - name: Diagnostiquer l'issue et commenter automatiquement 
 env: 
-CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.test}} 
+CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.test }} 
 GH_TOKEN: ${{ secrets.GITHUB_TOKEN }} 
 ISSUE_NUMBER: ${{ github.event.issue.number }} 
 ISSUE_TITLE: ${{ github.event.issue.title }} 
